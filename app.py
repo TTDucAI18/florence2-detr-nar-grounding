@@ -13,17 +13,16 @@ from __future__ import annotations
 
 import argparse
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from PIL import Image
 
 from predict import load_florence_nar_model, run_inference
 
+_MODEL_CACHE: dict[str, Any] = {}
 
-_MODEL_CACHE: Dict[str, Any] = {}
 
-
-def get_cached_model(ckpt_path: str, device: Optional[str] = None) -> Tuple[Any, Any, str]:
+def get_cached_model(ckpt_path: str, device: str | None = None) -> tuple[Any, Any, str]:
     """Load and cache processor + model across Gradio requests."""
     if not ckpt_path:
         raise ValueError(
@@ -35,7 +34,7 @@ def get_cached_model(ckpt_path: str, device: Optional[str] = None) -> Tuple[Any,
     return _MODEL_CACHE[cache_key]
 
 
-def build_demo(ckpt_path: str, device: Optional[str] = None):
+def build_demo(ckpt_path: str, device: str | None = None):
     """Build Gradio Blocks interface."""
     try:
         import gradio as gr
@@ -45,11 +44,11 @@ def build_demo(ckpt_path: str, device: Optional[str] = None):
         ) from exc
 
     def infer_handler(
-        image: Optional[Image.Image],
+        image: Image.Image | None,
         threshold: float,
         max_boxes: int,
         run_caption: bool,
-    ) -> Tuple[Optional[Image.Image], str, List[List[Any]], str]:
+    ) -> tuple[Image.Image | None, str, list[list[Any]], str]:
         if image is None:
             return None, "Please upload an image.", [], "No image provided."
 

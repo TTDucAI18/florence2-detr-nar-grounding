@@ -7,15 +7,15 @@ from types import SimpleNamespace
 
 import pytest
 import torch
-import torch.nn as nn
+from torch import nn
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _PHASE2_DIR = _REPO_ROOT / "phase_2"
 if str(_PHASE2_DIR) not in sys.path:
     sys.path.insert(0, str(_PHASE2_DIR))
 
-from config import CFG, get_batch_size_for_stage, get_unfreeze_stage  # noqa: E402
-from model import (  # noqa: E402
+from config import CFG, get_batch_size_for_stage, get_unfreeze_stage
+from model import (
     DetrNarHead,
     FlorenceModel,
     PositionEmbeddingSine2D,

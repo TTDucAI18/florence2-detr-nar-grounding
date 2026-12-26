@@ -15,7 +15,7 @@ import sys
 import time
 import warnings
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 import torch
@@ -47,7 +47,7 @@ def _load_font(size: int = 14) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def resolve_device(device: Optional[str] = None) -> str:
+def resolve_device(device: str | None = None) -> str:
     """Resolve inference device string."""
     if device:
         return device
@@ -56,13 +56,13 @@ def resolve_device(device: Optional[str] = None) -> str:
 
 def load_florence_nar_model(
     ckpt_path: str,
-    device: Optional[str] = None,
-    model_id: Optional[str] = None,
-) -> Tuple[Any, Any, str]:
+    device: str | None = None,
+    model_id: str | None = None,
+) -> tuple[Any, Any, str]:
     """Load Florence-2 base backbone + DETR NAR head and restore checkpoint weights."""
-    from transformers import AutoModelForCausalLM, AutoProcessor
     from config import CFG
     from model import FlorenceModel
+    from transformers import AutoModelForCausalLM, AutoProcessor
 
     ckpt_file = Path(ckpt_path)
     if not ckpt_file.is_file():
@@ -89,7 +89,7 @@ def load_florence_nar_model(
     return processor, model, resolved_device
 
 
-def draw_predictions(image: Image.Image, boxes: List[Dict[str, Any]]) -> Image.Image:
+def draw_predictions(image: Image.Image, boxes: list[dict[str, Any]]) -> Image.Image:
     """Render bounding boxes and confidence badges on a copy of the image."""
     vis = image.copy()
     draw = ImageDraw.Draw(vis)
@@ -101,10 +101,10 @@ def draw_predictions(image: Image.Image, boxes: List[Dict[str, Any]]) -> Image.I
         score = item["score"]
         color = _BOX_PALETTE[idx % len(_BOX_PALETTE)]
 
-        x1_c = max(0, min(width - 1, int(round(x1))))
-        y1_c = max(0, min(height - 1, int(round(y1))))
-        x2_c = max(0, min(width, int(round(x2))))
-        y2_c = max(0, min(height, int(round(y2))))
+        x1_c = max(0, min(width - 1, round(x1)))
+        y1_c = max(0, min(height - 1, round(y1)))
+        x2_c = max(0, min(width, round(x2)))
+        y2_c = max(0, min(height, round(y2)))
         if x2_c - x1_c < 2 or y2_c - y1_c < 2:
             continue
 
@@ -137,7 +137,7 @@ def run_inference(
     skip_caption: bool = False,
     num_beams: int = 3,
     max_new_tokens: int = 64,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Run NAR grounding (and optional AR captioning) on a PIL RGB image."""
     from config import CFG
 
@@ -165,7 +165,7 @@ def run_inference(
     boxes_norm = pred_xyxy[0].float().cpu().numpy()
     scale = np.array([width, height, width, height], dtype=np.float32)
 
-    boxes: List[Dict[str, Any]] = []
+    boxes: list[dict[str, Any]] = []
     for idx in np.argsort(-scores):
         score = float(scores[idx])
         if score < threshold:
@@ -189,7 +189,7 @@ def run_inference(
 
     # 2. Optional Autoregressive Captioning
     caption = ""
-    captioning_ms: Optional[float] = None
+    captioning_ms: float | None = None
     if not skip_caption:
         cap_task = CFG.get("TASK_CAPTIONING", "<CAPTION>")
         cap_in = processor(
