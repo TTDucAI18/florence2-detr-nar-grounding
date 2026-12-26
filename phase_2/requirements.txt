@@ -1,0 +1,12 @@
+torch>=2.0
+torchvision
+transformers>=4.35
+Pillow
+numpy
+scipy
+tqdm
+psutil
+pandas
+pycocotools
+pycocoevalcap
+pyarrow

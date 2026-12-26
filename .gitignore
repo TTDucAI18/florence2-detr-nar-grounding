@@ -1,0 +1,85 @@
+# === Private Data & Caches ===
+data/
+*.lmdb/
+*.parquet
+*.pkl
+
+# === Model Weights & Checkpoints ===
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+checkpoints/
+
+# === Personal Reports, Submissions, University Templates & Reference Papers ===
+report_florence/
+submission/
+template/
+paper/
+report.zip
+*.pdf
+*.docx
+*.zip
+
+# === Local Experiment Tracking & Tool Artifacts ===
+wandb/
+phase_2/wandb/
+.cursor/
+.qodo/
+null/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.bak
+*.egg-info/
+
+# === One-off Root Scripts, Scratch Files & Debug Dumps ===
+000000177015.jpg
+dump.txt
+outputs.txt
+scratch.py
+scratch2.py
+add_bibs.py
+data_inf.py
+dataset_module.py
+detr_pipeline.py
+draw_qualitative.py
+fix_florence_zeroshot.py
+patch_lmdb.py
+patch_notebook_imports.py
+push_all_logs_to_wandb.py
+render_pipelines.py
+summarize_logs.py
+pipeline_captioning.html
+pipeline_grounding.html
+PLAN.md
+
+# === Heavy Notebooks & One-off Phase 1/2 Local Patch/Debug Files ===
+*.ipynb
+notebooks/
+phase_1/apply_fixes.py
+phase_1/verify_fixes.py
+phase_1/cell_dump.txt
+phase_1/deep_diag_output.txt
+phase_1/verify.txt
+phase_1/loss_detr_phase1.png
+phase_1/linearProj_only/implementation_plan.md
+phase_1/linearProj_only/training_log.jsonl
+phase_2/analyze_log.py
+phase_2/extract_eval.py
+phase_2/log_to_wandb.py
+phase_2/patch_config.py
+phase_2/patch_modeling.py
+phase_2/patch_processor.py
+phase_2/test_dtype.py
+phase_2/test_patch.py
+phase_2/test_processor.py
+phase_2/ep999_*.jpg
+
+# === Environment & Secrets ===
+.env
+.env.*
+*.key

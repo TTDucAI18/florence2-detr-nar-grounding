@@ -1,0 +1,25 @@
+# Core Deep Learning & Vision-Language Dependencies
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.35.0,<4.50.0
+accelerate>=0.26.0
+safetensors>=0.4.0
+
+# Numerical, Vision & Evaluation Utilities
+Pillow>=10.0.0
+numpy>=1.24.0
+scipy>=1.10.0
+tqdm>=4.65.0
+psutil>=5.9.0
+pandas>=2.0.0
+matplotlib>=3.7.0
+pycocotools>=2.0.7
+pycocoevalcap>=1.2
+datasets>=2.16.0
+pyarrow>=14.0.0
+nltk>=3.8.0
+
+# Optional UI Demo & Dev Tools
+# gradio>=4.0.0
+# pytest>=8.0.0
+# ruff>=0.4.0
