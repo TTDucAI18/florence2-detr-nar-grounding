@@ -20,6 +20,8 @@ template/
 paper/
 report.zip
 *.pdf
+!paper_ieee/main.pdf
+!paper_ieee/figures/*.pdf
 *.docx
 *.zip
 

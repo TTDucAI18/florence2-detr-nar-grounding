@@ -1,0 +1,299 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% Double-blind review toggle (default: anonymous for ICIP / ICME submission)
+\newif\ifanonymous
+\anonymoustrue
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[caption=false,font=footnotesize]{subfig}
+
+\graphicspath{{figures/}}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Class-Agnostic Non-Autoregressive Object Localization via Dual-Head Adaptation on Florence-2}
+
+\ifanonymous
+\author{\IEEEauthorblockN{Anonymous Submission}
+\IEEEauthorblockA{\textit{Double-Blind Review Draft}\\
+Code and weights will be released upon acceptance.}}
+\else
+\author{\IEEEauthorblockN{Truong Trong Duc}
+\IEEEauthorblockA{\textit{University of Engineering and Technology, VNU} \\
+Hanoi, Vietnam \\
+\url{https://github.com/TTDucAI18/florence2-detr-nar-grounding}}}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Unified generative Vision-Language Models (VLMs) such as Florence-2 formulate spatial perception as autoregressive (AR) generation over discrete location tokens, causing latency to scale linearly ($\mathcal{O}(K)$) with object count $K$ and weakening explicit 2D geometric priors. We investigate \textbf{Class-Agnostic Non-Autoregressive (NAR) Object Localization} via dual-head multi-task adaptation of \texttt{microsoft/Florence-2-base}. We attach a visual-only, 4-layer Denoising DETR head (\texttt{DetrNarHead}) with 2D sinusoidal positional embeddings directly onto unpooled DaViT visual tokens for single-pass foreground/background set prediction ($N=100$ queries, $\text{NUM\_CLASSES}=2$), while retaining the AR BART decoder for scene captioning. Across a frozen-backbone Phase~1 warm-up ($2.9\%$ trainable parameters) and a 4-stage progressive DDP unfreezing Phase~2, the model reaches $35.17$ peak COCO validation mAP ($56.35$ $\text{AP}_{50}$) and $33.55$ mAP on full native-pixel COCO \texttt{val2017} ($4,952$ images), outperforming AR Florence-2 \texttt{<OD>} ($21.95$ mAP) by $+11.61$ class-agnostic mAP while improving TextCaps ($+4.9$ CIDEr) and Flickr30k ($+0.8$ CIDEr). Same-GPU benchmarks confirm $\mathcal{O}(1)$ constant latency ($57.54$\,ms vs.\ $400.91$\,ms greedy AR, up to $13.67\times$ faster at $>15$ objects/image and $16.27\times$ vs.\ 3-beam AR). Controlled ablations further quantify recovery from \emph{All-Background Collapse} ($3.39 \rightarrow 20.23$ mAP), 2D spatial encoding ($+13.26$ mAP), and progressive unfreezing stability.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Vision-Language Models, Florence-2, Non-Autoregressive Detection, DN-DETR, Class-Agnostic Localization, Multi-Task Adaptation.
+\end{IEEEkeywords}
+
+% =========================================================================
+\section{Introduction}
+% =========================================================================
+
+Unified generative Vision-Language Models (VLMs)~\cite{xiao2024florence2,wang2022ofa,chen2022pix2seq} consolidate captioning, grounding, and detection under sequence-to-sequence prediction. In Florence-2~\cite{xiao2024florence2}, a DaViT vision tower~\cite{ding2022davit} extracts visual embeddings that are flattened for a BART-style~\cite{lewis2020bart} encoder-decoder to autoregressively emit text and quantized location bins (\texttt{<loc\_x1><loc\_y1><loc\_x2><loc\_y2>}). Despite strong zero-shot transfer, AR coordinate decoding incurs two structural bottlenecks in cluttered scenes: (1)~\textbf{$\mathcal{O}(K)$ Latency Scaling}, as $K$ objects require generating $\ge 4K$ location tokens plus labels and delimiters; and (2)~\textbf{Weakened 2D Geometry}, as flattening spatial maps into 1D token sequences obscures 2D inductive biases.
+
+To decouple localization latency from object density without sacrificing captioning, we study \textbf{dual-head multi-task adaptation} on \texttt{microsoft/Florence-2-base}. Rather than building an open-vocabulary text-conditioned detector~\cite{liu2024grounding,minderer2022owlvit}, we attach a visual-only \textbf{Non-Autoregressive (NAR) Denoising DETR head} (\texttt{DetrNarHead}) onto DaViT's unpooled spatial tokens (\texttt{forward\_features\_unpool}) for parallel class-agnostic foreground/background set prediction ($N=100$ queries, $\text{NUM\_CLASSES}=2$), while retaining BART for captioning.
+
+Our contributions are fourfold:
+\begin{itemize}
+    \item \textbf{Dual-Head NAR Adaptation:} We pair a 4-layer DN-DETR~\cite{li2022dndetr} head and \texttt{PositionEmbeddingSine2D} with unpooled DaViT features ($2.9\%$ trainable parameters in Phase~1) and stabilize Phase~2 joint training via 4-stage progressive unfreezing, activation detachment, and constant effective batching (\texttt{eff\_bs} $\approx 80$).
+    \item \textbf{Density-Stratified $\mathcal{O}(1)$ vs.\ $\mathcal{O}(K)$ Scaling:} Same-GPU (\texttt{Tesla T4}, \texttt{FP16}, \texttt{sdpa}, \texttt{bs=1}) evaluation across COCO \texttt{val2017} strata ($1$--$5$, $6$--$15$, $>15$ objects) verifies near-zero NAR slope ($0.004$\,ms/obj) vs.\ linear AR scaling ($26.71$--$28.20$\,ms/obj), yielding $6.97\times$ overall and $13.67\times$ dense-scene speedup ($16.27\times$ vs.\ 3-beam AR).
+    \item \textbf{Transparent Class-Agnostic Evaluation \& Alignment Tax:} We reconcile category-aware vs.\ class-agnostic mAP in native pixel coordinates---exposing a $40.0\%$ ($20,606/51,476$) unmatched-box drop in naive 80-class AR evaluation---and quantify the multi-task captioning ``alignment tax'' across COCO, Flickr30k, TextCaps, and NoCaps.
+    \item \textbf{Controlled Component Ablations:} Across $18,000$-step from-scratch runs and Phase~2 unfreezing runs, we isolate All-Background Collapse recovery (CE $3.39 \rightarrow$ Focal $18.14 \rightarrow$ DN-DETR $20.23$ mAP), 2D positional encoding ($6.98 \rightarrow 20.23$ mAP), and FP16 gradient stability under progressive vs.\ Epoch-0 unfreezing.
+\end{itemize}
+
+% =========================================================================
+\section{Related Work}
+% =========================================================================
+
+\textbf{Generative Vision-Language Grounding.} Pix2Seq~\cite{chen2022pix2seq}, OFA~\cite{wang2022ofa}, and Florence-2~\cite{xiao2024florence2} discretize coordinates into language vocabulary tokens, tying inference time to object count. BLIP-2~\cite{li2023blip2} links frozen vision encoders to LLMs via query transformers for text generation, whereas we target parallel dense bounding-box regression alongside captioning.
+
+\textbf{Set-Prediction Transformers \& Query Denoising.} DETR~\cite{carion2020detr} removes anchors and NMS via Hungarian bipartite matching~\cite{kuhn1955hungarian}. Deformable DETR~\cite{zhu2021deformable}, Focal Loss~\cite{lin2017focal}, GIoU~\cite{rezatofighi2019giou}, DN-DETR~\cite{li2022dndetr}, and DINO~\cite{zhang2023dino} accelerate convergence via spatial priors and noisy ground-truth query denoising. Unlike open-set detectors such as OWL-ViT~\cite{minderer2022owlvit} and Grounding DINO~\cite{liu2024grounding}, our dual-head adaptation preserves a generative VLM decoder while adding a visual-only NAR localization branch for constant-time class-agnostic proposals.
+
+% =========================================================================
+\section{Methodology}
+% =========================================================================
+
+\subsection{Dual-Head Architecture on Florence-2}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\linewidth]{phase1_architecture.png}
+    \caption{Dual-head multi-task architecture integrating a visual-only NAR \texttt{DetrNarHead} onto unpooled DaViT features alongside Florence-2's autoregressive BART captioning decoder.}
+    \label{fig:arch}
+\end{figure}
+
+As shown in Fig.~\ref{fig:arch}, given an image $I \in \mathbb{R}^{H \times W \times 3}$, DaViT~\cite{ding2022davit} extracts unpooled spatial tokens $V = \text{DaViT}_{\text{unpool}}(I) \in \mathbb{R}^{B \times N_v \times D_v}$. We project $V$ to $d=256$ and add 2D sinusoidal positional embeddings~\cite{carion2020detr}:
+\begin{equation}
+M = \text{LN}(W_p V + b_p) + \text{PE}_{\text{2D}}(V) \in \mathbb{R}^{B \times N_v \times d}.
+\end{equation}
+A 4-layer Transformer decoder~\cite{vaswani2017attention} (\texttt{DetrNarHead}, 8 heads, $\text{FFN}=1024$, GELU, dropout $0.1$) transforms $N=100$ learnable queries $Q \in \mathbb{R}^{N \times d}$ in one forward pass into class-agnostic foreground/background logits $\hat{p}_k \in \mathbb{R}^2$ ($\text{NUM\_CLASSES}=2$) and normalized boxes $\hat{b}_k = (c_x, c_y, w, h) \in [0, 1]^4$. A parallel bridge (\texttt{bart\_adapter}: $\text{Linear}(d, d_{\text{text}}) + \text{LN}$) feeds pooled tokens while \texttt{FlorenceModel.forward} passes \texttt{pixel\_values.detach()} into \texttt{forward\_caption}, preventing duplicate DaViT activation graphs in VRAM.
+
+\subsection{Stabilizing Convergence: Focal Loss \& DN-DETR}
+With $N=100$ queries and sparse objects per image, softmax cross-entropy collapses queries to background. We stabilize training using: (1)~sigmoid focal loss~\cite{lin2017focal} ($\gamma=2.0$) paired with aligned Hungarian matching~\cite{kuhn1955hungarian} cost $\mathcal{L}_{\text{match}} = 2.0\,\mathcal{L}_{\text{cls}}^{\text{focal}} + 5.0\,\mathcal{L}_{L_1} + 2.0\,\mathcal{L}_{\text{GIoU}}$~\cite{rezatofighi2019giou}; (2)~$G=5$ DN-DETR~\cite{li2022dndetr} denoising groups (box noise $0.4$, label flip $0.2$) isolated by a bidirectional boolean attention mask; and (3)~a caption-only batch guard in \texttt{\_hungarian\_loss} skipping zero-box images (e.g., Flickr30k). Following Phase~1 (\texttt{phase\_1/migration/model.py}), from-scratch Phase~1 and Ablation Suites~1--2 use $\alpha=0.75$ (3:1 foreground weighting) to counter cold-start background dominance, whereas warm-started Phase~2 and Suite~3 use $\alpha=0.25$ (\texttt{phase\_2/model.py}).
+
+\subsection{Two-Phase Curriculum \& 4-Stage Unfreezing}
+We train with AdamW~\cite{loshchilov2019adamw} (weight decay $0.01$) and cosine scheduling~\cite{loshchilov2017sgdr}:
+\begin{itemize}
+    \item \textbf{Phase 1 (Frozen Backbone, 50 Epochs):} Trains only \texttt{linear\_proj}, \texttt{bart\_adapter}, and \texttt{DetrNarHead} ($\approx 6.8\text{M}/238\text{M}$ params, $2.9\%$) on COCO~2017~\cite{lin2014coco} and Visual Genome~\cite{krishna2017vg} (BF16, $\text{eff\_bs}=32$, $\text{LR}_{\text{DETR}}=10^{-4}$, $\text{LR}_{\text{linear}}=5\times 10^{-5}$; plus a \emph{Linear-Proj Only} run with $\text{LR}_{\text{linear}}=5\times 10^{-4}$).
+    \item \textbf{Phase 2 (4-Stage Progressive Unfreezing, 50 Epochs):} Warm-started from Phase~1 on $2\times$ RTX A5000 (24\,GB) under DDP with gradient checkpointing and differential LRs ($\text{LR}_{\text{DaViT}}=10^{-6}$, $\text{LR}_{\text{BART}}=5\times 10^{-6}$, $\text{LR}_{\text{DETR}}=\text{LR}_{\text{linear}}=5\times 10^{-5}$), scaling batch size inversely with accumulation (Table~\ref{tab:schedule}) to maintain $\text{eff\_bs}\approx 80$.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\caption{Phase 2 4-Stage Progressive Unfreezing Schedule (2$\times$ RTX A5000)}
+\label{tab:schedule}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}clccc@{}}
+\toprule
+\textbf{Stg} & \textbf{Unfrozen Scope (Cumulative)} & \textbf{Ep.} & \textbf{Cap.} & \textbf{BS$\times$G$\times$GA (Eff.)} \\
+\midrule
+1 & DETR + \texttt{linear\_proj} + \texttt{bart\_adapter} & 0--4 & Off & $20\times 2\times 2$ (80) \\
+2 & + Last DaViT stage & 5--9 & Off & $10\times 2\times 4$ (80) \\
+3 & + Top-2 BART decoder layers & 10--14 & On & $6\times 2\times 7$ (84) \\
+4 & + Top-4 BART layers + \texttt{lm\_head} & 15--49 & On & $4\times 2\times 10$ (80) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% =========================================================================
+\section{Experimental Setup}
+% =========================================================================
+
+\textbf{Datasets.} Phase~1 uses COCO~2017 \texttt{train2017} (12k/ep) and Visual Genome~\cite{krishna2017vg} (12k/ep). Phase~2 adds Flickr30k~\cite{plummer2015flickr30k} (12k/ep from Stage~3), TextCaps~\cite{sidorov2020textcaps} (10k/ep), and NoCaps~\cite{agrawal2019nocaps} validation cache (5k), masking noisy VG pseudo-captions (\texttt{-100}) via \texttt{CAPTION\_LOSS\_SOURCES}.
+
+\textbf{Unified Evaluation Protocol (Gap \#2).} Prior scripts evaluated Florence-2 \texttt{<OD>} via 80-class fuzzy string matching (\texttt{match\_category}, discarding unmatched boxes) while evaluating DETR NAR on $1000\times 1000$-rescaled 1-class boxes. Our unified evaluator (\texttt{benchmark\_density.py}) evaluates both models in \textbf{native COCO \texttt{val2017} pixel coordinates} across all $4,952$ images with $\ge 1$ non-crowd box, mapping all non-crowd GT and parsed predictions to foreground \texttt{id=0} without dropping unmatched \texttt{<OD>} predictions (and also logging 80-class AR mAP and $1000\times 1000$ NAR mAP for reconciliation). Latency is benchmarked sequentially on one NVIDIA Tesla T4 ($14.56$\,GB, \texttt{FP16}, \texttt{sdpa}, \texttt{bs=1}, $10$ warmup images) across greedy AR (\texttt{beam=1}, $4,952$ images), beam-search AR (\texttt{beam=3}, $1,342$ stratified images: $350$ low, $350$ medium, all $642$ high), and NAR DETR ($4,952$ images). Captioning uses CIDEr~\cite{vedantam2015cider}.
+
+\textbf{Ablation Hardware \& Budget (Gap \#5).} Suites~1--2 run concurrently on Kaggle $2\times$ Tesla T4 ($12,000$ \texttt{train2017} images/ep $\times$ $24$ epochs $= 18,000$ steps, \texttt{bs=16}, $\text{LR}_{\text{DETR}}=10^{-4}$, $\text{LR}_{\text{linear}}=5\times 10^{-4}$, $\alpha=0.75$); Suite~3 runs on Colab Tesla T4 ($640$ \texttt{train2017} images/ep $\times$ $12$ epochs from Phase~1 Ep~49, \texttt{eff\_bs=32}, $\alpha=0.25$, proportional 3-ep stages). Final metrics for all arms are evaluated on full $4,952$ \texttt{val2017} images.
+
+% =========================================================================
+\section{Results and Analysis}
+% =========================================================================
+
+\subsection{Two-Phase Training Dynamics}
+
+\begin{figure}[!t]
+    \centering
+    \subfloat[Training loss convergence]{\includegraphics[width=0.49\linewidth]{loss_total.png}\label{fig:loss_curve}}
+    \hfill
+    \subfloat[Validation mAP progression]{\includegraphics[width=0.49\linewidth]{cur_map.png}\label{fig:map_curve}}
+    \caption{50-epoch convergence across Phase~1, Phase~1 Linear-Proj Only, and Phase~2 DDP. The Epoch-10 loss jump marks BART captioning activation.}
+    \label{fig:train_curves}
+\end{figure}
+
+Table~\ref{tab:train_runs} and Fig.~\ref{fig:train_curves} summarize the 50-epoch runs. Frozen-backbone Phase~1 reaches $26.83$ mAP ($27.08$ with Linear-Proj Only), and progressive unfreezing in Phase~2 lifts localization to \textbf{35.17 peak val mAP} ($56.35$ $\text{AP}_{50}$, $53.86$ $\text{AR}_{100}$) at Epoch~38 while preserving CIDEr ($98.63$--$110.32$).
+
+\begin{table}[!t]
+\centering
+\caption{Summary of Logged 50-Epoch Training Runs}
+\label{tab:train_runs}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Run} & \textbf{Init} & \textbf{End} & \textbf{Peak mAP} & \textbf{AP$_{50}$} & \textbf{AR$_{100}$} & \textbf{CIDEr} \\
+\midrule
+Ph1 (Std) & 5.31 & 3.13 & 26.83 (Ep43) & 47.37$^\dagger$ & 45.73$^\dagger$ & --- \\
+Ph1 (LinProj) & 5.58 & 3.08 & 27.08 (Ep46) & 47.81 & --- & --- \\
+Ph2 (DDP) & 3.07 & 3.62 & \textbf{35.17} (Ep38) & \textbf{56.35} & \textbf{53.86} & 106.96$^\ddagger$ \\
+\bottomrule
+\multicolumn{7}{@{}l@{}}{\footnotesize $^\dagger$Max across epochs (Ep45); at Ep43: 46.89 $\text{AP}_{50}$, 44.75 $\text{AR}_{100}$. $^\ddagger$Ep49 final (peak 110.32 Ep7).}
+\end{tabular}}
+\end{table}
+
+\subsection{Object-Density-Stratified Latency (Gap \#1)}
+
+\begin{table*}[!t]
+\centering
+\caption{Same-GPU (Tesla T4, FP16, \texttt{sdpa}, \texttt{bs=1}) Model Latency by Object Density on COCO \texttt{val2017}}
+\label{tab:density_latency}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Stratum ($n$)} & \textbf{Model} & \textbf{Model Mean$\pm$Std (ms)} & \textbf{P50 / P95 (ms)} & \textbf{E2E Mean (ms)} & \textbf{Throughput (FPS)} & \textbf{Speedup (vs.\ b=1 / b=3)} \\
+\midrule
+\multirow{3}{*}{1--5 (2,769)} & AR \texttt{<OD>} (b=3)$^\dagger$ & $299.27 \pm 166.75$ & 271.56 / 626.99 & 299.86 & 3.34 & --- \\
+ & AR \texttt{<OD>} (b=1) & $254.52 \pm 152.50$ & 216.89 / 515.82 & 255.12 & 3.93 & --- \\
+ & \textbf{NAR DETR (Ours)} & $\mathbf{57.53 \pm 0.98}$ & \textbf{57.49 / 58.99} & \textbf{57.81} & \textbf{17.38} & \textbf{4.42$\times$ / 5.21$\times$} \\
+\midrule
+\multirow{3}{*}{6--15 (1,541)} & AR \texttt{<OD>} (b=3)$^\dagger$ & $592.14 \pm 317.96$ & 519.63 / 1140.33 & 592.94 & 1.69 & --- \\
+ & AR \texttt{<OD>} (b=1) & $502.92 \pm 325.80$ & 441.88 / 967.39 & 503.75 & 1.99 & --- \\
+ & \textbf{NAR DETR (Ours)} & $\mathbf{57.53 \pm 0.98}$ & \textbf{57.53 / 58.97} & \textbf{57.81} & \textbf{17.38} & \textbf{8.74$\times$ / 10.28$\times$} \\
+\midrule
+\multirow{3}{*}{$>$15 (642)} & AR \texttt{<OD>} (b=3)$^\dagger$ & $937.11 \pm 476.72$ & 855.16 / 1834.68 & 938.04 & 1.07 & --- \\
+ & AR \texttt{<OD>} (b=1) & $787.42 \pm 387.69$ & 712.11 / 1517.48 & 788.40 & 1.27 & --- \\
+ & \textbf{NAR DETR (Ours)} & $\mathbf{57.60 \pm 0.90}$ & \textbf{57.62 / 58.97} & \textbf{57.87} & \textbf{17.36} & \textbf{13.67$\times$ / 16.27$\times$} \\
+\midrule
+\multirow{3}{*}{Overall (4,952)} & AR \texttt{<OD>} (b=3)$^\dagger$ & $680.79 \pm 462.36$ & 581.12 / 1544.14 & 681.60 & 1.47 & --- \\
+ & AR \texttt{<OD>} (b=1) & $400.91 \pm 316.40$ & 307.93 / 974.20 & 401.62 & 2.49 & --- \\
+ & \textbf{NAR DETR (Ours)} & $\mathbf{57.54 \pm 0.97}$ & \textbf{57.52 / 58.99} & \textbf{57.82} & \textbf{17.38} & \textbf{6.97$\times$ / 11.82$\times$} \\
+\bottomrule
+\multicolumn{7}{@{}l@{}}{\footnotesize $^\dagger$Stratified $n=1,342$ (350 in 1--5, 350 in 6--15, all 642 in $>$15). E2E overall speedup: $6.95\times$ vs.\ b=1 and $11.78\times$ vs.\ b=3.}
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\linewidth]{latency_vs_density_strata.pdf}
+    \caption{Mean single-image latency ($\pm 1$ std) across object density strata on Tesla T4. NAR DETR stays flat at $57.5$--$57.6$\,ms while AR scales monotonically.}
+    \label{fig:latency_strata}
+\end{figure}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\linewidth]{latency_scaling_scatter.pdf}
+    \caption{(a)~Latency vs.\ ground-truth object count $K$ showing $\mathcal{O}(1)$ NAR ($0.004$\,ms/obj, $r=0.03$) vs.\ $\mathcal{O}(K)$ AR ($26.71$--$28.20$\,ms/obj, $r\approx 0.60$). (b)~AR generated sequence length grows at $4.09$ tokens/obj vs.\ fixed $Q=100$ NAR queries.}
+    \label{fig:latency_scatter}
+\end{figure}
+
+Table~\ref{tab:density_latency} and Figs.~\ref{fig:latency_strata}--\ref{fig:latency_scatter} demonstrate exact $\mathcal{O}(1)$ vs.\ $\mathcal{O}(K)$ scaling. NAR latency remains invariant at $57.53$\,ms ($1$--$5$), $57.53$\,ms ($6$--$15$), and $57.60$\,ms ($>15$), with linear regression slope $0.0039$\,ms/object ($r=0.029, R^2=0.0008$). Conversely, greedy AR (\texttt{b=1}) scales at $26.71$\,ms/object ($r=0.612, p<10^{-300}$) and $4.09$ tokens/object, surging from $254.5$\,ms ($1$--$5$) to $787.4$\,ms ($>15$), while 3-beam AR reaches $937.1$\,ms ($16.27\times$ slower than NAR; $p95=1,834.7$\,ms).
+
+\subsection{Class-Agnostic Localization \& Alignment Tax (Gap \#2)}
+
+\begin{table*}[!t]
+\centering
+\caption{Unified Native-Pixel Localization \& Multi-Benchmark Captioning Evaluation}
+\label{tab:multibench}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Dataset / Evaluation Protocol} & \textbf{Metric} & \textbf{Florence-2 Zero-Shot} & \textbf{Phase 2 NAR (\texttt{best\_phase2.pth})} & \textbf{$\Delta$} \\
+\midrule
+COCO \texttt{val2017} (Unified 1-cls, native px, $n=4,952$) & mAP / AP$_{50}$ / AP$_{75}$ & 21.95 / 32.74 / 23.40 (\texttt{b=1}) & \textbf{33.55 / 54.12 / 34.73} & \textbf{+11.61 / +21.38 / +11.33} \\
+COCO \texttt{val2017} (Unified 1-cls, native px, $n=4,952$) & AP$_{S}$ / AP$_{M}$ / AP$_{L}$ / AR$_{100}$ & 9.03 / 24.71 / 43.64 / 49.20 & \textbf{10.60 / 38.43 / 66.29 / 52.22} & \textbf{+1.57 / +13.72 / +22.65 / +3.02} \\
+COCO \texttt{val2017} (80-cls AR ref, native px)$^\ast$ & mAP / AP$_{50}$ / AR$_{100}$ & 30.76 / 42.11 / 44.18 & --- & --- \\
+COCO \texttt{val2017} ($1000\times 1000$ NAR ref)$^\dagger$ & mAP / AP$_{S}$ / AP$_{M}$ / AP$_{L}$ & --- & 33.55 / 1.81 / 14.51 / 54.13 & --- \\
+\midrule
+COCO \texttt{val2017} Captioning & CIDEr & \textbf{134.3} & 104.4 & $-29.9$ \\
+Flickr30k Captioning & CIDEr & 78.5 & \textbf{79.3} & $+0.8$ \\
+TextCaps Captioning & CIDEr & 70.1 & \textbf{75.0} & $+4.9$ \\
+NoCaps Captioning & CIDEr & \textbf{118.7} & 100.6 & $-18.1$ \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\footnotesize $^\ast$80-class \texttt{match\_category} drops $20,606/51,476$ ($40.0\%$) unmatched AR \texttt{<OD>} boxes (3-beam stratified: $17.64$ 1-cls vs.\ $25.60$ 80-cls, $38.1\%$ dropped).} \\
+\multicolumn{5}{@{}l@{}}{\footnotesize $^\dagger$Rescaling $[0,1]$ boxes to $1000\times 1000$ preserves global mAP ($33.55$) while shifting COCO pixel-area thresholds ($\text{AP}_{S}$: $10.60 \rightarrow 1.81$).}
+\end{tabular}}
+\end{table*}
+
+Table~\ref{tab:multibench} reconciles localization and captioning evaluation. Under the strict native-pixel class-agnostic protocol (\texttt{id=0}, zero box filtering), Phase~2 NAR (\texttt{best\_phase2.pth}) achieves \textbf{33.55 mAP} ($54.12$ $\text{AP}_{50}$, $34.73$ $\text{AP}_{75}$), beating greedy AR \texttt{<OD>} ($21.95$ mAP) by \textbf{+11.61 mAP} and 3-beam AR ($17.64$ mAP) by $+15.91$ mAP. Crucially, AR's higher 80-class score ($30.76$ mAP) stems from \texttt{match\_category} discarding $40.0\%$ ($20,606/51,476$) of predictions whose text labels miss COCO's 80-class list---acting as an implicit false-positive filter. We also confirm that legacy $1000\times 1000$ box rescaling preserves overall mAP ($33.55$) while distorting $\text{AP}_{S}/\text{AP}_{M}/\text{AP}_{L}$ area thresholds.
+
+For captioning, Phase~2 improves TextCaps ($+4.9$ CIDEr) and Flickr30k ($+0.8$ CIDEr), but exhibits an \textbf{Alignment Tax} on COCO ($-29.9$) and NoCaps ($-18.1$) as DaViT gradients prioritize geometric boundaries over open-vocabulary semantics. Task-isolated LoRA branches, GradNorm balancing, and teacher KL distillation are promising remedies.
+
+\subsection{Ablation Study (Gap \#5)}
+
+\begin{table*}[!t]
+\centering
+\caption{Controlled Ablations on Full COCO \texttt{val2017} ($4,952$ Images)}
+\label{tab:ablation}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Suite} & \textbf{Configuration} & \textbf{mAP} & \textbf{AP$_{50}$} & \textbf{AP$_{75}$} & \textbf{AR$_{100}$} & \textbf{FG Mean / Max} & \textbf{Diagnostics / Stability} \\
+\midrule
+\multirow{3}{*}{1: Loss/DN} & Vanilla CE (no DN) & 3.39 & 9.05 & 2.15 & 35.87 & 0.071 / 0.334 & Severe All-Background Collapse (2.55 q $>0.5$) \\
+ & + Focal ($\alpha=0.75$) & 18.14 & 35.60 & 16.77 & 35.38 & 0.158 / 0.731 & $+14.75$ mAP collapse recovery (11.11 q $>0.5$) \\
+ & + Focal + DN-DETR & \textbf{20.23} & \textbf{39.28} & \textbf{19.08} & \textbf{36.96} & 0.156 / \textbf{0.754} & $+2.09$ mAP / $+3.68$ $\text{AP}_{50}$ over Focal \\
+\midrule
+\multirow{2}{*}{2: PosEmb} & w/o 2D PosEmbed & 6.98 & 15.78 & 5.58 & 24.03 & 0.169 / 0.636 & Weak spatial localization \\
+ & w/ \texttt{Sine2D} & \textbf{20.23} & \textbf{39.28} & \textbf{19.08} & \textbf{36.96} & 0.156 / \textbf{0.754} & \textbf{+13.26 mAP} ($2.9\times$ gain) \\
+\midrule
+\multirow{2}{*}{3: Unfreeze} & Ep-0 All-Unfreeze & \textbf{23.49} & \textbf{42.27} & \textbf{23.15} & \textbf{43.99} & 0.102 / 0.582 & 102.62 CIDEr; 2 Ep-0 overflows; 49.44$^\ddagger$ \\
+ & 4-Stage Progressive & 23.29 & 42.07 & 23.03 & 42.42 & 0.096 / \textbf{0.608} & \textbf{104.02} CIDEr; 0 overflows; 40.61$^\ddagger$ \\
+\bottomrule
+\multicolumn{8}{@{}l@{}}{\footnotesize $^\ddagger$Peak DaViT grad norm (Ep-5 spike $49.44$ vs.\ $40.61$); early-epoch time $337$--$350$\,s vs.\ $126$--$191$\,s/epoch.}
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\linewidth]{ablation_dynamics.pdf}
+    \caption{Ablation validation trajectories: (a)~recovery from Vanilla CE All-Background Collapse via Focal Loss + DN-DETR, (b)~gain from 2D sinusoidal positional embeddings, and (c)~12-epoch unfreezing dynamics.}
+    \label{fig:ablation}
+\end{figure}
+
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} isolate each design choice:
+\begin{enumerate}
+    \item \textbf{Resolving All-Background Collapse (Suite~1):} Vanilla CE stagnates at $3.39$ mAP with mean max foreground confidence $0.334$ ($2.55$ queries $>0.5$/img). Sigmoid Focal Loss ($\alpha=0.75$) lifts confidence to $0.731$ ($11.11$ queries $>0.5$) and mAP to $18.14$ ($+14.75$), while DN-DETR adds $+2.09$ mAP ($+3.68$ $\text{AP}_{50}$) to reach $20.23$ mAP.
+    \item \textbf{2D Spatial Inductive Bias (Suite~2):} Removing \texttt{PositionEmbeddingSine2D} drops mAP from $20.23$ to $6.98$ ($-13.26$ mAP, $\text{AR}_{100}$ $36.96 \rightarrow 24.03$), proving 2D coordinates are critical when decoding unpooled DaViT tokens.
+    \item \textbf{Progressive vs.\ Epoch-0 Unfreezing (Suite~3):} Over 12 short fine-tuning epochs from Phase~1 Ep~49, Epoch-0 unfreezing achieves similar mAP ($23.49$ vs.\ $23.29$) due to 12 full captioning epochs, but triggers $2$ FP16 gradient overflows in Epoch~0, a $49.44$ DaViT gradient spike (Epoch~5 vs.\ $40.61$), $1.40$ lower CIDEr ($102.62$ vs.\ $104.02$), and $\approx 2.6\times$ slower early epochs ($337$--$350$\,s vs.\ $126$--$191$\,s).
+\end{enumerate}
+
+\subsection{Qualitative Inspection}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.78\linewidth]{example_177015_pred.png}
+    \caption{Qualitative NAR grounding on COCO \texttt{000000177015}: IoUs $0.987$ (person), $0.991$ (cat), $0.987$ (laptop), $0.990$ (couch), $0.983$ (refrigerator); caption: \emph{``A man sitting on a couch with a cat on his lap using a laptop.''}}
+    \label{fig:qualitative}
+\end{figure}
+
+Fig.~\ref{fig:qualitative} shows simultaneous single-pass localization ($\text{IoU}>0.97$) and coherent captioning without NMS.
+
+% =========================================================================
+\section{Conclusion}
+% =========================================================================
+
+We presented a dual-head adaptation of \texttt{microsoft/Florence-2-base} pairing a visual-only, 4-layer \texttt{DetrNarHead} with autoregressive BART captioning for class-agnostic non-autoregressive localization. Achieving $35.17$ peak validation mAP ($33.55$ full-val native-pixel mAP vs.\ $21.95$ AR) and $\mathcal{O}(1)$ constant latency ($57.5$\,ms, up to $16.27\times$ faster in dense scenes), our study also establishes rigorous ablations and transparently characterizes the captioning alignment tax for future LoRA and teacher-distillation work.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

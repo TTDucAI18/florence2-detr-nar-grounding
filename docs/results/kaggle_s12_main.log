@@ -1,0 +1,153 @@
+[{"stream_name":"stderr","time":0.84261475,"data":"/kaggle/src/script.py:173: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.\n"}
+,{"stream_name":"stderr","time":0.842660327,"data":"  tf.extractall(REPO_DIR)\n"}
+,{"stream_name":"stdout","time":0.845168004,"data":"[KAGGLE-S12] Extracted repo bundle into /kaggle/working/repo\n"}
+,{"stream_name":"stdout","time":0.966027025,"data":"[KAGGLE-S12] Installing dependencies: ['transformers\u003e=4.35.0,\u003c4.50.0']\n"}
+,{"stream_name":"stdout","time":0.966050193,"data":"[KAGGLE-S12] EXEC: /usr/bin/python3 -m pip install -q transformers\u003e=4.35.0,\u003c4.50.0\n"}
+,{"stream_name":"stderr","time":14.612722206,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":14.612753408,"data":"gradio-client 2.7.2 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":14.612760052,"data":"gradio 6.30.0 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":14.612765217,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":14.612774256,"data":"diffusers 0.42.0 requires huggingface-hub\u003c3.0,\u003e=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stdout","time":14.842066459,"data":"[KAGGLE-S12] Verified transformers=4.49.0\n"}
+,{"stream_name":"stdout","time":14.842096441,"data":"[KAGGLE-S12] EXEC: /usr/bin/python3 -c from transformers import AutoModelForCausalLM, AutoProcessor; import timm, einops, pycocotools; print('Imports OK')\n"}
+,{"stream_name":"stderr","time":43.601944544,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\n"}
+,{"stream_name":"stderr","time":43.601984795,"data":"I0000 00:00:1798441348.637100      34 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\n"}
+,{"stream_name":"stdout","time":49.167703864,"data":"Imports OK\n"}
+,{"stream_name":"stdout","time":54.562874771,"data":"[KAGGLE-S12] PyTorch=2.11.0+cu130 CUDA=13.0 GPUs=2 vCPUs=4\n"}
+,{"stream_name":"stdout","time":54.810883953,"data":"[KAGGLE-S12]   GPU 0: Tesla T4, 14.56 GiB, sm_75\n"}
+,{"stream_name":"stdout","time":54.810919967,"data":"[KAGGLE-S12]   GPU 1: Tesla T4, 14.56 GiB, sm_75\n"}
+,{"stream_name":"stdout","time":54.811143093,"data":"[KAGGLE-S12] Memory: MemTotal:       32869168 kB | MemFree:        24662248 kB | MemAvailable:   31362940 kB | Buffers:          990636 kB | Cached:          5822872 kB\n"}
+,{"stream_name":"stdout","time":54.814657317,"data":"[KAGGLE-S12] Disk df -h:\n"}
+,{"stream_name":"stdout","time":54.814675231,"data":"Filesystem      Size  Used Avail Use% Mounted on\n"}
+,{"stream_name":"stdout","time":54.814679949,"data":"overlay         8.0T  5.6T  2.5T  70% /\n"}
+,{"stream_name":"stdout","time":54.814684302,"data":"overlay         8.0T  5.6T  2.5T  70% /\n"}
+,{"stream_name":"stdout","time":54.814688452,"data":"/dev/loop2       20G  312K   20G   1% /kaggle/working\n"}
+,{"stream_name":"stdout","time":55.088674648,"data":"[KAGGLE-S12] Found mounted COCO 2017 at: /kaggle/input/datasets/awsaf49/coco-2017-dataset/coco2017\n"}
+,{"stream_name":"stdout","time":55.088751486,"data":"[KAGGLE-S12] Disk candidate /tmp: 2499.27 GiB free\n"}
+,{"stream_name":"stdout","time":55.088846861,"data":"[KAGGLE-S12] Disk candidate /kaggle/working: 19.50 GiB free\n"}
+,{"stream_name":"stdout","time":55.089086684,"data":"[KAGGLE-S12] Selected budget: train_samples=12000, epochs_s12=24 (eff_steps=9000), vt_dir=/tmp/vt_cache, extract_workers=4/gpu\n"}
+,{"stream_name":"stderr","time":61.118222278,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\n"}
+,{"stream_name":"stderr","time":61.118246365,"data":"I0000 00:00:1798441366.152747       8 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\n"}
+,{"stream_name":"stdout","time":61.898887701,"data":"[KAGGLE-S12] Pre-caching microsoft/Florence-2-base processor \u0026 weights...\n"}
+,{"stream_name":"stderr","time":62.074966555,"data":"A new version of the following files was downloaded from https://huggingface.co/microsoft/Florence-2-base:\n"}
+,{"stream_name":"stderr","time":62.074996274,"data":"- processing_florence2.py\n"}
+,{"stream_name":"stderr","time":62.075000447,"data":". Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.\n"}
+,{"stream_name":"stderr","time":62.381702009,"data":"A new version of the following files was downloaded from https://huggingface.co/microsoft/Florence-2-base:\n"}
+,{"stream_name":"stderr","time":62.381735897,"data":"- configuration_florence2.py\n"}
+,{"stream_name":"stderr","time":62.381741495,"data":". Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.\n"}
+,{"stream_name":"stderr","time":63.843948476,"data":"A new version of the following files was downloaded from https://huggingface.co/microsoft/Florence-2-base:\n"}
+,{"stream_name":"stderr","time":63.843975104,"data":"- modeling_florence2.py\n"}
+,{"stream_name":"stderr","time":63.84398038,"data":". Make sure to double-check they do not contain any added malicious code. To avoid downloading new versions of the code file, you can pin a revision.\n"}
+,{"stream_name":"stdout","time":67.834637602,"data":"[KAGGLE-S12] Stage A: Concurrent 2-GPU VT extraction ([0,6000) on GPU0 || [6000,12000) on GPU1)\n"}
+,{"stream_name":"stdout","time":67.835085944,"data":"[KAGGLE-S12] Launching extract_gpu0 on CUDA_VISIBLE_DEVICES=0 -\u003e kaggle_s12_extract_gpu0.log\n"}
+,{"stream_name":"stdout","time":67.836005753,"data":"[KAGGLE-S12] Launching extract_gpu1 on CUDA_VISIBLE_DEVICES=1 -\u003e kaggle_s12_extract_gpu1.log\n"}
+,{"stream_name":"stdout","time":613.924812437,"data":"[KAGGLE-S12] Finished extract_gpu0 (GPU 0) rc=0 | last lines:\n"}
+,{"stream_name":"stdout","time":613.925418872,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  66%|██████▌   | 21/32 [01:01\u003c00:22,  2.03s/it]\n"}
+,{"stream_name":"stdout","time":613.925435642,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  69%|██████▉   | 22/32 [01:03\u003c00:20,  2.02s/it]\n"}
+,{"stream_name":"stdout","time":613.925440658,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  72%|███████▏  | 23/32 [01:05\u003c00:18,  2.01s/it]\n"}
+,{"stream_name":"stdout","time":613.925445348,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  75%|███████▌  | 24/32 [01:07\u003c00:16,  2.01s/it]\n"}
+,{"stream_name":"stdout","time":613.92544984,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  78%|███████▊  | 25/32 [01:09\u003c00:14,  2.01s/it]\n"}
+,{"stream_name":"stdout","time":613.925454426,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  81%|████████▏ | 26/32 [01:11\u003c00:11,  2.00s/it]\n"}
+,{"stream_name":"stdout","time":613.925458949,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  84%|████████▍ | 27/32 [01:13\u003c00:09,  1.99s/it]\n"}
+,{"stream_name":"stdout","time":613.925472532,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  88%|████████▊ | 28/32 [01:15\u003c00:07,  1.98s/it]\n"}
+,{"stream_name":"stdout","time":613.925557073,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  91%|█████████ | 29/32 [01:17\u003c00:05,  1.97s/it]\n"}
+,{"stream_name":"stdout","time":613.925767876,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  94%|█████████▍| 30/32 [01:19\u003c00:03,  1.97s/it]\n"}
+,{"stream_name":"stdout","time":613.925823443,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42):  97%|█████████▋| 31/32 [01:21\u003c00:01,  1.96s/it]\n"}
+,{"stream_name":"stdout","time":613.925958317,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42): 100%|██████████| 32/32 [01:22\u003c00:00,  1.52s/it]\n"}
+,{"stream_name":"stdout","time":613.926090795,"data":"  [extract_gpu0] Extract VT (valsub_1000_s42): 100%|██████████| 32/32 [01:22\u003c00:00,  2.57s/it]\n"}
+,{"stream_name":"stdout","time":613.926315166,"data":"  [extract_gpu0]   [VT Cache] Built valsub_1000_s42.dat shape=(1000, 576, 1024)\n"}
+,{"stream_name":"stdout","time":613.926330848,"data":"  [extract_gpu0] VT extraction complete (--extract_vt_only).\n"}
+,{"stream_name":"stdout","time":859.000124373,"data":"[KAGGLE-S12] Finished extract_gpu1 (GPU 1) rc=0 | last lines:\n"}
+,{"stream_name":"stdout","time":859.000188689,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  93%|█████████▎| 144/155 [05:08\u003c00:21,  1.99s/it]\n"}
+,{"stream_name":"stdout","time":859.001388001,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  94%|█████████▎| 145/155 [05:10\u003c00:19,  1.99s/it]\n"}
+,{"stream_name":"stdout","time":859.001403259,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  94%|█████████▍| 146/155 [05:12\u003c00:18,  2.05s/it]\n"}
+,{"stream_name":"stdout","time":859.001408617,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  95%|█████████▍| 147/155 [05:14\u003c00:16,  2.05s/it]\n"}
+,{"stream_name":"stdout","time":859.001413818,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  95%|█████████▌| 148/155 [05:16\u003c00:14,  2.03s/it]\n"}
+,{"stream_name":"stdout","time":859.001418989,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  96%|█████████▌| 149/155 [05:18\u003c00:12,  2.01s/it]\n"}
+,{"stream_name":"stdout","time":859.001423814,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  97%|█████████▋| 150/155 [05:20\u003c00:09,  2.00s/it]\n"}
+,{"stream_name":"stdout","time":859.001428534,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  97%|█████████▋| 151/155 [05:22\u003c00:07,  1.99s/it]\n"}
+,{"stream_name":"stdout","time":859.001433523,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  98%|█████████▊| 152/155 [05:24\u003c00:05,  1.98s/it]\n"}
+,{"stream_name":"stdout","time":859.001438251,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  99%|█████████▊| 153/155 [05:26\u003c00:03,  1.98s/it]\n"}
+,{"stream_name":"stdout","time":859.001443486,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42):  99%|█████████▉| 154/155 [05:28\u003c00:01,  1.97s/it]\n"}
+,{"stream_name":"stdout","time":859.001448502,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42): 100%|██████████| 155/155 [05:29\u003c00:00,  1.82s/it]\n"}
+,{"stream_name":"stdout","time":859.001453723,"data":"  [extract_gpu1] Extract VT (valfull_4952_s42): 100%|██████████| 155/155 [05:29\u003c00:00,  2.13s/it]\n"}
+,{"stream_name":"stdout","time":859.00146813,"data":"  [extract_gpu1]   [VT Cache] Built valfull_4952_s42.dat shape=(4952, 576, 1024)\n"}
+,{"stream_name":"stdout","time":859.001472336,"data":"  [extract_gpu1] VT extraction complete (--extract_vt_only).\n"}
+,{"stream_name":"stdout","time":859.001476192,"data":"[KAGGLE-S12] Stage B (Wave 1): Concurrent vanilla_ce (GPU0) || focal_no_dn (GPU1)\n"}
+,{"stream_name":"stdout","time":859.001480252,"data":"[KAGGLE-S12] Launching wave1_vanilla_ce on CUDA_VISIBLE_DEVICES=0 -\u003e kaggle_s12_wave1_vanilla_ce.log\n"}
+,{"stream_name":"stdout","time":859.023142815,"data":"[KAGGLE-S12] Launching wave1_focal_no_dn on CUDA_VISIBLE_DEVICES=1 -\u003e kaggle_s12_wave1_focal_no_dn.log\n"}
+,{"stream_name":"stdout","time":6243.981611552,"data":"[KAGGLE-S12] Finished wave1_vanilla_ce (GPU 0) rc=0 | last lines:\n"}
+,{"stream_name":"stdout","time":6243.991759118,"data":"  [wave1_vanilla_ce]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.034\n"}
+,{"stream_name":"stdout","time":6243.99178681,"data":"  [wave1_vanilla_ce]  Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.091\n"}
+,{"stream_name":"stdout","time":6243.991791935,"data":"  [wave1_vanilla_ce]  Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.021\n"}
+,{"stream_name":"stdout","time":6243.991802475,"data":"  [wave1_vanilla_ce]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.014\n"}
+,{"stream_name":"stdout","time":6243.991805874,"data":"  [wave1_vanilla_ce]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.040\n"}
+,{"stream_name":"stdout","time":6243.991808749,"data":"  [wave1_vanilla_ce]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.075\n"}
+,{"stream_name":"stdout","time":6243.991811659,"data":"  [wave1_vanilla_ce]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.032\n"}
+,{"stream_name":"stdout","time":6243.991814995,"data":"  [wave1_vanilla_ce]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.123\n"}
+,{"stream_name":"stdout","time":6243.991817925,"data":"  [wave1_vanilla_ce]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.359\n"}
+,{"stream_name":"stdout","time":6243.991820755,"data":"  [wave1_vanilla_ce]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.075\n"}
+,{"stream_name":"stdout","time":6243.991823637,"data":"  [wave1_vanilla_ce]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.417\n"}
+,{"stream_name":"stdout","time":6243.991826462,"data":"  [wave1_vanilla_ce]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.775\n"}
+,{"stream_name":"stdout","time":6243.991829272,"data":"  [wave1_vanilla_ce]   [vanilla_ce] FULL val2017 (best ep=22): mAP=3.39, AP50=9.05, fg_max=0.3343\n"}
+,{"stream_name":"stdout","time":6243.991832137,"data":"  [wave1_vanilla_ce] \n"}
+,{"stream_name":"stdout","time":6243.991835047,"data":"  [wave1_vanilla_ce] Saved ablation results -\u003e /kaggle/working/res_vanilla_ce.json\n"}
+,{"stream_name":"stdout","time":6244.000224496,"data":"[KAGGLE-S12] Finished wave1_focal_no_dn (GPU 1) rc=0 | last lines:\n"}
+,{"stream_name":"stdout","time":6244.000349048,"data":"  [wave1_focal_no_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.181\n"}
+,{"stream_name":"stdout","time":6244.000435712,"data":"  [wave1_focal_no_dn]  Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.356\n"}
+,{"stream_name":"stdout","time":6244.000448125,"data":"  [wave1_focal_no_dn]  Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.168\n"}
+,{"stream_name":"stdout","time":6244.00048129,"data":"  [wave1_focal_no_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.024\n"}
+,{"stream_name":"stdout","time":6244.001207113,"data":"  [wave1_focal_no_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.158\n"}
+,{"stream_name":"stdout","time":6244.001230715,"data":"  [wave1_focal_no_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.496\n"}
+,{"stream_name":"stdout","time":6244.001233923,"data":"  [wave1_focal_no_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.086\n"}
+,{"stream_name":"stdout","time":6244.001236336,"data":"  [wave1_focal_no_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.244\n"}
+,{"stream_name":"stdout","time":6244.001239533,"data":"  [wave1_focal_no_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.354\n"}
+,{"stream_name":"stdout","time":6244.00124195,"data":"  [wave1_focal_no_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.081\n"}
+,{"stream_name":"stdout","time":6244.001244289,"data":"  [wave1_focal_no_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.414\n"}
+,{"stream_name":"stdout","time":6244.001246543,"data":"  [wave1_focal_no_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.748\n"}
+,{"stream_name":"stdout","time":6244.001248863,"data":"  [wave1_focal_no_dn]   [focal_no_dn] FULL val2017 (best ep=22): mAP=18.14, AP50=35.60, fg_max=0.7309\n"}
+,{"stream_name":"stdout","time":6244.001251127,"data":"  [wave1_focal_no_dn] \n"}
+,{"stream_name":"stdout","time":6244.00125334,"data":"  [wave1_focal_no_dn] Saved ablation results -\u003e /kaggle/working/res_focal_no_dn.json\n"}
+,{"stream_name":"stdout","time":6244.001256091,"data":"[KAGGLE-S12] Stage C (Wave 2): Concurrent focal_dn (GPU0) || no_pos_embed (GPU1)\n"}
+,{"stream_name":"stdout","time":6244.002197993,"data":"[KAGGLE-S12] Launching wave2_focal_dn on CUDA_VISIBLE_DEVICES=0 -\u003e kaggle_s12_wave2_focal_dn.log\n"}
+,{"stream_name":"stdout","time":6244.073260148,"data":"[KAGGLE-S12] Launching wave2_no_pos_embed on CUDA_VISIBLE_DEVICES=1 -\u003e kaggle_s12_wave2_no_pos_embed.log\n"}
+,{"stream_name":"stdout","time":11051.735322045,"data":"[KAGGLE-S12] Finished wave2_focal_dn (GPU 0) rc=0 | last lines:\n"}
+,{"stream_name":"stdout","time":11051.735929536,"data":"  [wave2_focal_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.202\n"}
+,{"stream_name":"stdout","time":11051.735941252,"data":"  [wave2_focal_dn]  Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.393\n"}
+,{"stream_name":"stdout","time":11051.735946812,"data":"  [wave2_focal_dn]  Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.191\n"}
+,{"stream_name":"stdout","time":11051.735951902,"data":"  [wave2_focal_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.028\n"}
+,{"stream_name":"stdout","time":11051.7359572,"data":"  [wave2_focal_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.197\n"}
+,{"stream_name":"stdout","time":11051.735962659,"data":"  [wave2_focal_dn]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.522\n"}
+,{"stream_name":"stdout","time":11051.735980394,"data":"  [wave2_focal_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.088\n"}
+,{"stream_name":"stdout","time":11051.735985561,"data":"  [wave2_focal_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.267\n"}
+,{"stream_name":"stdout","time":11051.735990683,"data":"  [wave2_focal_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.370\n"}
+,{"stream_name":"stdout","time":11051.736003594,"data":"  [wave2_focal_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.090\n"}
+,{"stream_name":"stdout","time":11051.736007864,"data":"  [wave2_focal_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.437\n"}
+,{"stream_name":"stdout","time":11051.736011945,"data":"  [wave2_focal_dn]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.766\n"}
+,{"stream_name":"stdout","time":11051.736020096,"data":"  [wave2_focal_dn]   [focal_dn] FULL val2017 (best ep=19): mAP=20.23, AP50=39.28, fg_max=0.7542\n"}
+,{"stream_name":"stdout","time":11051.736024277,"data":"  [wave2_focal_dn] \n"}
+,{"stream_name":"stdout","time":11051.736028158,"data":"  [wave2_focal_dn] Saved ablation results -\u003e /kaggle/working/res_focal_dn.json\n"}
+,{"stream_name":"stdout","time":11067.062617147,"data":"[KAGGLE-S12] Finished wave2_no_pos_embed (GPU 1) rc=0 | last lines:\n"}
+,{"stream_name":"stdout","time":11067.062652472,"data":"  [wave2_no_pos_embed]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.070\n"}
+,{"stream_name":"stdout","time":11067.063252381,"data":"  [wave2_no_pos_embed]  Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.158\n"}
+,{"stream_name":"stdout","time":11067.063266828,"data":"  [wave2_no_pos_embed]  Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.056\n"}
+,{"stream_name":"stdout","time":11067.063270697,"data":"  [wave2_no_pos_embed]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.008\n"}
+,{"stream_name":"stdout","time":11067.063276077,"data":"  [wave2_no_pos_embed]  Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.027\n"}
+,{"stream_name":"stdout","time":11067.063279476,"data":"  [wave2_no_pos_embed]  Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.313\n"}
+,{"stream_name":"stdout","time":11067.063284506,"data":"  [wave2_no_pos_embed]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.057\n"}
+,{"stream_name":"stdout","time":11067.063287912,"data":"  [wave2_no_pos_embed]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.144\n"}
+,{"stream_name":"stdout","time":11067.06329185,"data":"  [wave2_no_pos_embed]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.240\n"}
+,{"stream_name":"stdout","time":11067.063295932,"data":"  [wave2_no_pos_embed]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.019\n"}
+,{"stream_name":"stdout","time":11067.063299264,"data":"  [wave2_no_pos_embed]  Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.235\n"}
+,{"stream_name":"stdout","time":11067.063303154,"data":"  [wave2_no_pos_embed]  Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.639\n"}
+,{"stream_name":"stdout","time":11067.063307072,"data":"  [wave2_no_pos_embed]   [no_pos_embed] FULL val2017 (best ep=21): mAP=6.98, AP50=15.78, fg_max=0.6363\n"}
+,{"stream_name":"stdout","time":11067.063310673,"data":"  [wave2_no_pos_embed] \n"}
+,{"stream_name":"stdout","time":11067.063314074,"data":"  [wave2_no_pos_embed] Saved ablation results -\u003e /kaggle/working/res_no_pos_embed.json\n"}
+,{"stream_name":"stdout","time":11067.067808828,"data":"[KAGGLE-S12] ALL DONE in 184.44 minutes!\n"}
+,{"stream_name":"stderr","time":11071.548249483,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":11071.548285572,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":11071.789768391,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":11071.789811139,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":11072.691491809,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":11073.413839499,"data":"[NbConvertApp] Writing 366016 bytes to __results__.html\n"}
+]

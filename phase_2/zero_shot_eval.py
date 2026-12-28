@@ -28,8 +28,10 @@ Usage:
 Notes:
     • For OD evaluation the model generates text like
       "cat<loc_350><loc_250><loc_700><loc_850>…"
-      Boxes are parsed and evaluated in a class-agnostic manner
-      (all objects → single category id=0), matching our fine-tuned DETR.
+      By default, boxes are fuzzy-matched to the 80 COCO categories
+      (category-aware COCOeval; unmatched labels are dropped). Pass
+      --class_agnostic to map all parsed boxes and GT to category_id=0
+      (matching our class-agnostic DETR NAR head).
     • Requires: pycocoevalcap, pycocotools, transformers, datasets (HF).
 """
 
@@ -530,9 +532,12 @@ def zeroshot_worker(rank, num_gpus, model_id, datasets_info, tmp_dir, args):
                     labels = od_data.get("labels", [])
 
                     for box_idx, (bbox, label) in enumerate(zip(bboxes, labels)):
-                        cat_id = match_category(label, _catname_to_id)
-                        if cat_id is None:
-                            continue   # drop unmatched labels
+                        if getattr(args, "class_agnostic", False):
+                            cat_id = 0
+                        else:
+                            cat_id = match_category(label, _catname_to_id)
+                            if cat_id is None:
+                                continue   # drop unmatched labels
                         x1, y1, x2, y2 = bbox
                         w = x2 - x1
                         h = y2 - y1
@@ -541,7 +546,7 @@ def zeroshot_worker(rank, num_gpus, model_id, datasets_info, tmp_dir, args):
                             score = max(0.01, 1.0 - box_idx / max(len(bboxes), 1))
                             od_pred_list.append({
                                 "image_id": real_img_id,
-                                "category_id": cat_id,   # real COCO category id
+                                "category_id": cat_id,
                                 "bbox": [float(x1), float(y1), float(w), float(h)],
                                 "score": round(float(score), 4),
                             })
@@ -570,7 +575,7 @@ def zeroshot_worker(rank, num_gpus, model_id, datasets_info, tmp_dir, args):
                 od_gt_list.append({
                     "id": aid_counter,
                     "image_id": ann["image_id"],
-                    "category_id": ann["category_id"],
+                    "category_id": 0 if getattr(args, "class_agnostic", False) else ann["category_id"],
                     "bbox": ann["bbox"],
                     "area": ann["area"],
                     "iscrowd": 0,
@@ -579,11 +584,14 @@ def zeroshot_worker(rank, num_gpus, model_id, datasets_info, tmp_dir, args):
         del _inst, _id2img, _catname_to_id  # free memory
 
         # Build categories list from GT annotations (deduped by id)
-        _cat_ids_seen = sorted(set(a["category_id"] for a in od_gt_list))
-        # Try to get names from the COCO JSON (already deleted, use placeholders)
-        od_categories = [{"id": cid, "name": str(cid)} for cid in _cat_ids_seen]
-        if not od_categories:
-            od_categories = [{"id": 1, "name": "object"}]
+        if getattr(args, "class_agnostic", False):
+            od_categories = [{"id": 0, "name": "object"}]
+        else:
+            _cat_ids_seen = sorted(set(a["category_id"] for a in od_gt_list))
+            # Try to get names from the COCO JSON (already deleted, use placeholders)
+            od_categories = [{"id": cid, "name": str(cid)} for cid in _cat_ids_seen]
+            if not od_categories:
+                od_categories = [{"id": 1, "name": "object"}]
 
         worker_results[ds_name] = {
             # Captioning
@@ -743,6 +751,8 @@ def main():
     parser.add_argument("--skip_nocaps", action="store_true")
     parser.add_argument("--skip_textcaps", action="store_true")
     parser.add_argument("--skip_flickr", action="store_true")
+    parser.add_argument("--class_agnostic", action="store_true",
+                        help="Evaluate COCO OD in class-agnostic mode (all boxes -> category_id=0)")
     args = parser.parse_args()
 
     random.seed(args.seed)
@@ -922,7 +932,12 @@ def main():
 
     print("-" * 68)
     print("  Paper: Florence-2-B zero-shot (0.23B params, pre-trained on FLD-5B)")
-    print("  Note : COCO Detection mAP uses class-agnostic evaluation")
+    od_mode_note = (
+        "class-agnostic evaluation (all objects -> category_id=0)"
+        if args.class_agnostic
+        else "80-class category-aware evaluation (fuzzy-matched to COCO categories)"
+    )
+    print(f"  Note : COCO Detection mAP uses {od_mode_note}")
     print("         Flickr30k R@1=83.6 (paper) requires retrieval eval, not shown here")
     print("=" * 70)
 
@@ -950,6 +965,7 @@ def main():
         "max_samples": args.max_samples,
         "seed": args.seed,
         "num_beams": args.num_beams,
+        "class_agnostic": args.class_agnostic,
         "metrics": final_metrics,
         "paper_reference": PAPER_SCORES,
     }

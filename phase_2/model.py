@@ -79,11 +79,19 @@ class PositionEmbeddingSine2D(nn.Module):
 
 class DetrNarHead(nn.Module):
     def __init__(self, dim, num_queries, num_classes, num_layers, dropout,
-                 dn_number=5, dn_noise_scale=0.4, dn_label_noise=0.2):
+                 dn_number=5, dn_noise_scale=0.4, dn_label_noise=0.2,
+                 cls_loss_type="focal", use_dn=True, focal_alpha: float = 0.25):
         super().__init__()
+        if cls_loss_type not in ("focal", "ce"):
+            raise ValueError(
+                f"Unknown cls_loss_type: {cls_loss_type!r}. Expected 'focal' or 'ce'."
+            )
         self.num_queries = num_queries
         self.num_classes = num_classes
         self.dim = dim
+        self.cls_loss_type = cls_loss_type
+        self.use_dn = bool(use_dn)
+        self.focal_alpha = float(focal_alpha)
         self.query_embed = nn.Embedding(num_queries, dim)
         layer = nn.TransformerDecoderLayer(
             d_model=dim, nhead=8, dim_feedforward=dim * 4,
@@ -107,7 +115,7 @@ class DetrNarHead(nn.Module):
                 memory_key_padding_mask=None):
         b = memory.size(0)
         match_q = self.query_embed.weight.unsqueeze(0).expand(b, -1, -1)
-        if training and gt_boxes_xyxy is not None:
+        if self.use_dn and training and gt_boxes_xyxy is not None:
             dn_q, dn_targets, attn_mask = self._prepare_dn(gt_boxes_xyxy, gt_cls, b, memory.device)
             if dn_q is not None:
                 all_q = torch.cat([match_q, dn_q], dim=1)
@@ -177,9 +185,18 @@ class DetrNarHead(nn.Module):
         gt_cxcywh, gt_xyxy = dn_targets["boxes_cxcywh"][valid], dn_targets["boxes_xyxy"][valid]
         gt_cls = dn_targets["classes"][valid]
         n = pred_logits.size(0)
-        target_oh = torch.zeros_like(pred_logits)
-        target_oh[torch.arange(n, device=pred_logits.device), gt_cls.clamp(0, self.num_classes - 1)] = 1.0
-        loss_cls = sigmoid_focal_loss(pred_logits, target_oh, num_boxes=n)
+        if self.cls_loss_type == "focal":
+            target_oh = torch.zeros_like(pred_logits)
+            target_oh[torch.arange(n, device=pred_logits.device), gt_cls.clamp(0, self.num_classes - 1)] = 1.0
+            loss_cls = sigmoid_focal_loss(
+                pred_logits, target_oh, num_boxes=n, alpha=self.focal_alpha
+            )
+        elif self.cls_loss_type == "ce":
+            loss_cls = F.cross_entropy(pred_logits, gt_cls.clamp(0, self.num_classes - 1))
+        else:
+            raise ValueError(
+                f"Unknown cls_loss_type: {self.cls_loss_type!r}. Expected 'focal' or 'ce'."
+            )
         loss_l1 = F.l1_loss(pred_boxes, gt_cxcywh, reduction="mean")
         pred_xyxy = box_cxcywh_to_xyxy(pred_boxes)
         loss_giou = (1.0 - torch.diag(giou_matrix(pred_xyxy, gt_xyxy))).mean()
@@ -191,13 +208,31 @@ class DetrNarHead(nn.Module):
 class FlorenceModel(nn.Module):
     """Florence-2 + Linear Proj + DETR NAR (DN-DETR) + BART adapter."""
 
-    def __init__(self, florence, cfg, num_image_tokens, text_hidden):
+    def __init__(self, florence, cfg, num_image_tokens, text_hidden,
+                 use_pos_embed: Optional[bool] = None,
+                 cls_loss_type: Optional[str] = None,
+                 use_dn: Optional[bool] = None,
+                 focal_alpha: Optional[float] = None):
         super().__init__()
         self.florence = florence
         self.cfg = cfg
         self.num_image_tokens = num_image_tokens
         self.train_caption = False  # Set True by staged unfreezing
         self._use_grad_ckpt = False  # Gradient checkpointing for DaViT
+        self.use_pos_embed = bool(
+            cfg.get("USE_POS_EMBED", True) if use_pos_embed is None else use_pos_embed
+        )
+        self.cls_loss_type = (
+            cfg.get("CLS_LOSS_TYPE", "focal") if cls_loss_type is None else cls_loss_type
+        )
+        self.use_dn = bool(cfg.get("USE_DN", True) if use_dn is None else use_dn)
+        self.focal_alpha = float(
+            cfg.get("FOCAL_ALPHA", 0.25) if focal_alpha is None else focal_alpha
+        )
+        if self.cls_loss_type not in ("focal", "ce"):
+            raise ValueError(
+                f"Unknown cls_loss_type: {self.cls_loss_type!r}. Expected 'focal' or 'ce'."
+            )
         vc = florence.config.vision_config
         if hasattr(vc, "dim_embed"):
             self.dv = vc.dim_embed[-1]
@@ -214,6 +249,9 @@ class FlorenceModel(nn.Module):
             dn_number=cfg.get("DN_NUMBER", 5),
             dn_noise_scale=cfg.get("DN_NOISE_SCALE", 0.4),
             dn_label_noise=cfg.get("DN_LABEL_NOISE", 0.2),
+            cls_loss_type=self.cls_loss_type,
+            use_dn=self.use_dn,
+            focal_alpha=self.focal_alpha,
         )
         self._num_classes = cfg["NUM_CLASSES"]
         self.pos_embed_generator = PositionEmbeddingSine2D(num_pos_feats=d // 2)
@@ -272,7 +310,9 @@ class FlorenceModel(nn.Module):
 
     def encode_image_tokens(self, pixel_values, compute_bart=False):
         vt = self._vision_forward(pixel_values)
-        v_tokens = self.linear_proj(vt) + self.pos_embed_generator(vt)
+        v_tokens = self.linear_proj(vt)
+        if self.use_pos_embed:
+            v_tokens = v_tokens + self.pos_embed_generator(vt)
         if compute_bart:
             pooled = F.adaptive_avg_pool1d(vt.transpose(1, 2), self.num_image_tokens).transpose(1, 2)
             bart_feats = self.bart_adapter(self.linear_proj(pooled))
@@ -327,6 +367,12 @@ class FlorenceModel(nn.Module):
         pred_xyxy = box_cxcywh_to_xyxy(pred_cxcywh)
         return logits, pred_xyxy
 
+    def get_fg_probs(self, logits):
+        """Return foreground probability (class 0) honoring cls_loss_type."""
+        if self.cls_loss_type == "ce":
+            return logits.softmax(dim=-1)[..., 0]
+        return logits[..., 0].sigmoid()
+
     def _hungarian_loss(self, logits, pred_cxcywh, gt_boxes, gt_cls):
         bsz, num_q, num_c = logits.shape
         losses = []
@@ -341,22 +387,43 @@ class FlorenceModel(nn.Module):
             p_xyxy = box_cxcywh_to_xyxy(p_cxcywh)
             g_xyxy, g_cxcywh = gt_boxes[i, :g], box_xyxy_to_cxcywh(gt_boxes[i, :g])
             g_cls_i = gt_cls[i, :g]
+            gc_clamp = g_cls_i.long().clamp(0, num_c - 1)
             with torch.no_grad():
-                prob = p_logits.sigmoid()
-                # alpha=0.25: must match sigmoid_focal_loss(alpha=0.25)
-                neg_cost = -(1 - prob + 1e-8).log() * (1 - 0.25) * prob ** 2
-                pos_cost = -(prob + 1e-8).log() * 0.25 * (1 - prob) ** 2
-                gc_clamp = g_cls_i.long().clamp(0, num_c - 1)
-                cost_cls = pos_cost[:, gc_clamp] - neg_cost[:, gc_clamp]
+                if self.cls_loss_type == "focal":
+                    prob = p_logits.sigmoid()
+                    # focal_alpha must match sigmoid_focal_loss(alpha=self.focal_alpha)
+                    neg_cost = -(1 - prob + 1e-8).log() * (1 - self.focal_alpha) * prob ** 2
+                    pos_cost = -(prob + 1e-8).log() * self.focal_alpha * (1 - prob) ** 2
+                    cost_cls = pos_cost[:, gc_clamp] - neg_cost[:, gc_clamp]
+                elif self.cls_loss_type == "ce":
+                    prob = p_logits.softmax(dim=-1)
+                    cost_cls = -prob[:, gc_clamp]
+                else:
+                    raise ValueError(
+                        f"Unknown cls_loss_type: {self.cls_loss_type!r}. Expected 'focal' or 'ce'."
+                    )
                 cost_l1 = torch.cdist(p_cxcywh.detach(), g_cxcywh, p=1)
                 cost_giou = -giou_matrix(p_xyxy.detach(), g_xyxy)
                 C = 2.0 * cost_cls + 5.0 * cost_l1 + 2.0 * cost_giou
                 row_idx, col_idx = linear_sum_assignment(C.cpu().numpy())
             row = torch.as_tensor(row_idx, device=logits.device, dtype=torch.long)
             col = torch.as_tensor(col_idx, device=logits.device, dtype=torch.long)
-            target_oh = torch.zeros_like(p_logits)
-            target_oh[row, g_cls_i[col].long().clamp(0, num_c - 1)] = 1.0
-            loss_ce = sigmoid_focal_loss(p_logits, target_oh, num_boxes=g)
+            if self.cls_loss_type == "focal":
+                target_oh = torch.zeros_like(p_logits)
+                target_oh[row, g_cls_i[col].long().clamp(0, num_c - 1)] = 1.0
+                loss_ce = sigmoid_focal_loss(
+                    p_logits, target_oh, num_boxes=g, alpha=self.focal_alpha
+                )
+            elif self.cls_loss_type == "ce":
+                target_cls = torch.full(
+                    (num_q,), num_c - 1, dtype=torch.long, device=logits.device
+                )
+                target_cls[row] = g_cls_i[col].long().clamp(0, num_c - 1)
+                loss_ce = F.cross_entropy(p_logits, target_cls)
+            else:
+                raise ValueError(
+                    f"Unknown cls_loss_type: {self.cls_loss_type!r}. Expected 'focal' or 'ce'."
+                )
             loss_l1 = F.l1_loss(p_cxcywh[row], g_cxcywh[col], reduction="mean")
             loss_giou = (1.0 - torch.diag(giou_matrix(p_xyxy[row], g_xyxy[col]))).mean()
             loss_match = 2.0 * loss_ce + 5.0 * loss_l1 + 2.0 * loss_giou
